@@ -1,0 +1,13 @@
+{
+ "name":"耶和華見證人聚會模擬器 3D",
+ "short_name":"聚會模擬器",
+ "start_url":"./",
+ "scope":"./",
+ "display":"standalone",
+ "theme_color":"#112238",
+ "background_color":"#112238",
+ "icons":[
+  {"src":"./icons/192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+  {"src":"./icons/512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+ ]
+}

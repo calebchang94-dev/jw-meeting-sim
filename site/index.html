@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#112238">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple.png">
+<link rel="icon" href="./icons/192.png">
+<link rel="stylesheet" href="./css/style.css">
+<title>耶和華見證人聚會模擬器 3D</title>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module" src="./js/main.js"></script>
+</head>
+<body data-mode="title">
+<canvas id="game"></canvas>
+<div id="shade"></div>
+<nav><button id="lang">EN</button><button id="mute"></button></nav>
+<section id="title">
+<div id="intro">
+<div class="eyebrow"><svg viewBox="0 0 48 40"><path d="M2 15 24 3l22 12M6 14v22h36V14M17 36V21h14v15M24 22v14M11 21v6m26-6v6"/></svg><span data-t="fan"></span></div>
+<h1><span data-t="title"></span><br><span data-t="second"></span><b>3D</b></h1>
+<div id="menu"><div class="caption" data-t="speed"></div>
+<div id="speeds"><button id="normal"></button><button id="fast"></button></div>
+<button class="primary" id="start" disabled><span data-t="loading"></span><svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+</div></div>
+<footer><div id="keys"></div><div class="mobile" data-t="touch"></div><small data-t="legal"></small></footer>
+</section>
+<section id="hud">
+<div id="panel"><div class="row"><strong id="segment"></strong><time></time></div>
+<progress max="1"></progress><div class="row"><span id="step"></span><span id="remaining"></span></div>
+<div id="studyText"></div>
+<div id="meter"><span data-t="bored"></span><meter min="0" max="100"></meter><span id="percent"></span></div></div>
+<div id="toast" role="status"></div><div id="dot"></div>
+<div id="subtitle"></div><div id="hint"></div>
+<div class="mobile" id="pad"><i></i></div>
+<div id="actions"><button id="sit"></button><button id="hand"></button><button id="skip"></button></div>
+<div id="choices" class="dialog"><h2 data-t="respond"></h2><p id="question"></p><button></button><button></button><button></button></div>
+</section>
+<section id="end" class="dialog"><h2 data-t="end"></h2><div id="stats"></div><button class="primary" id="restart" data-t="restart"></button><button id="back" data-t="back"></button></section>
+</body></html>
