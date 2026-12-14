@@ -1,5 +1,5 @@
 import {state as s} from './meeting.js'
-let ctx,gain,next=0,n=0
+let cue=false,ctx,gain,next=0,n=0
 function tone(f,duration,volume,type='sine'){
   const osc=ctx.createOscillator(),env=ctx.createGain(),now=ctx.currentTime
   osc.type=type;osc.frequency.value=f
@@ -22,6 +22,8 @@ export function mute(){
   if(!s.muted)tone(590,.34,.08)
 }
 export function audio(){
+  if(s.cue&&!cue&&ctx&&!s.muted){tone(660,1.25,.09);tone(990,1.55,.055)}
+  cue=s.cue
   if(!ctx||s.muted||s.mode!=='play'||!s.segment.startsWith('song')||ctx.currentTime<next)return
   const f=[262,330,294,392,349,294,247,262,330,440,392,330,294,247,262,196][n++%16]
   tone(f,.86,.13,'triangle');tone(f/2,1,.08)

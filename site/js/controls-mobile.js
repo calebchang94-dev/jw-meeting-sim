@@ -1,3 +1,5 @@
+import {state as s} from './meeting.js'
+
 export function mobile(canvas,p){
   const pad=document.querySelector('#pad'),knob=pad.firstElementChild
   let id,look,x,y
@@ -14,7 +16,7 @@ export function mobile(canvas,p){
     if(e.pointerId===id){p.stick={x:0,y:0};id=null;knob.style.transform=''}
   }
   canvas.onpointerdown=e=>{
-    if(e.pointerType==='mouse')return
+    if(e.pointerType==='mouse'&&!s.talking)return
     look=e.pointerId;x=e.clientX;y=e.clientY;canvas.setPointerCapture(look)
   }
   canvas.onpointermove=e=>{

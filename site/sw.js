@@ -1,7 +1,7 @@
 const prefix='meeting-'+self.registration.scope+'-'
-const cacheName=prefix+'v3'
+const cacheName=prefix+'v5'
 const shell=['./','./index.html','./manifest.webmanifest','./css/style.css',
- ...['main','audio','meeting','controls-mobile','player','screen','ui','i18n','scene/hall','scene/people','scene/characters'].map(file=>'./js/'+file+'.js'),
+ ...['main','dialogues','audio','meeting','controls-mobile','player','screen','ui','i18n','scene/hall','scene/people','scene/characters'].map(file=>'./js/'+file+'.js'),
  ...['GLTFLoader','SkeletonUtils','BufferGeometryUtils','meshopt_decoder.module'].map(file=>'./vendor/three-addons/'+file+'.js'),
  ...['anims','Suit_Male','Suit_Female','OldClassy_Male','OldClassy_Female','Doctor_Female_Young','Worker_Male',
      'Casual_Female','Casual2_Female','Casual_Male','Casual2_Male','Casual3_Male','Casual_Bald'].map(file=>'./models/'+file+'.glb'),

@@ -28,14 +28,22 @@
 <footer><div id="keys"></div><div class="mobile" data-t="touch"></div><small data-t="legal"></small></footer>
 </section>
 <section id="hud">
+<div id="labels"></div><div id="banner" role="status" data-t="cue" hidden></div>
 <div id="panel"><div class="row"><strong id="segment"></strong><time></time></div>
 <progress max="1"></progress><div class="row"><span id="step"></span><span id="remaining"></span></div>
 <div id="studyText"></div>
+<div id="social" class="row"><span data-t="conversations"></span><b id="count"></b><span data-t="friendly"></span><b id="points"></b></div>
 <div id="meter"><span data-t="bored"></span><meter min="0" max="100"></meter><span id="percent"></span></div></div>
 <div id="toast" role="status"></div><div id="dot"></div>
 <div id="subtitle"></div><div id="hint"></div>
 <div class="mobile" id="pad"><i></i></div>
 <div id="actions"><button id="sit"></button><button id="hand"></button><button id="skip"></button></div>
+<div id="dialogue" class="dialog" role="dialog" aria-labelledby="speaker" hidden>
+<div class="row"><strong id="speaker"></strong><button id="leave"></button></div>
+<p id="line" aria-live="polite"></p>
+<div id="replies"><button></button><button></button><button></button></div>
+<div class="running" data-t="running"></div>
+</div>
 <div id="choices" class="dialog"><h2 data-t="respond"></h2><p id="question"></p><button></button><button></button><button></button></div>
 </section>
 <section id="end" class="dialog"><h2 data-t="end"></h2><div id="stats"></div><button class="primary" id="restart" data-t="restart"></button><button id="back" data-t="back"></button></section>

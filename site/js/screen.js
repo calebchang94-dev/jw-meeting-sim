@@ -25,7 +25,8 @@ export function createScreen(scene){
       }
       k.restore();clock.needsUpdate=true
     }
-    const key=s.segment+s.question+en
+    const social=s.segment==='fellowship'
+    const key=s.segment+s.question+en+(social?minute:'')
     if(last===key)return
     last=key
     const sky=c.createLinearGradient(0,0,0,720)
@@ -41,7 +42,8 @@ export function createScreen(scene){
     function line(str,y,size){
       c.textAlign='center';c.fillStyle='#fffbea';c.font='bold '+size+'px sans-serif';c.shadowColor='#29264099';c.shadowBlur=12;c.fillText(str,768,y,1420)
     }
-    let detail=s.segment==='study'?t('q'+s.question).split('|'):s.segment==='talk'?[t('topic'),...t('points').split(/[|｜]/)]:s.segment.startsWith('song')?[t('number')+'  0'+(s.index===1?1:2)]:[]
+    let detail=social?['6:'+minute%60+' PM',t('starts'),'− '+(1140-minute)+' '+t('min')]:
+      s.cue?['7:00 PM']:s.segment==='study'?t('q'+s.question).split('|'):s.segment==='talk'?[t('topic'),...t('points').split(/[|｜]/)]:s.segment.startsWith('song')?[t('number')+'  0'+(s.segment==='song1'?1:2)]:[]
     line(t(s.segment),detail.length?128:365,detail.length?84:136)
     detail.forEach((v,i)=>line(v,235+i*85,65))
     map.needsUpdate=true
