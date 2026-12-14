@@ -120,7 +120,7 @@ export function player(camera,canvas,action,npcs){
           const rank=d+.62*(1-ahead/Math.max(.01,d))
           if(rank<best){p.target=npc;best=rank}
         }
-        if(p.target&&p.near&&Math.hypot(p.near.x-p.x,p.near.z-p.z)<best)p.target=null
+        // A talkable NPC in range takes priority over a nearby empty chair (E = talk).
       }
     }
     let pos=p.chair||p

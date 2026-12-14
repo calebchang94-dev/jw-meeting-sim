@@ -1,5 +1,5 @@
 const prefix='meeting-'+self.registration.scope+'-'
-const cacheName=prefix+'v5'
+const cacheName=prefix+'v6'
 const shell=['./','./index.html','./manifest.webmanifest','./css/style.css',
  ...['main','dialogues','audio','meeting','controls-mobile','player','screen','ui','i18n','scene/hall','scene/people','scene/characters'].map(file=>'./js/'+file+'.js'),
  ...['GLTFLoader','SkeletonUtils','BufferGeometryUtils','meshopt_decoder.module'].map(file=>'./vendor/three-addons/'+file+'.js'),
