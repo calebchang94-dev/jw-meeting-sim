@@ -8,12 +8,16 @@ let notice='',until=0,extra='',last=''
 export function toast(key,value=''){
   notice=key;extra=value;until=performance.now()+2300
 }
-export function initUI(action){
+export function initUI(action,ready){
   for(let id of ['lang','mute','normal','fast','start','sit','hand','skip','restart','back']){
     $('#'+id).onclick=()=>action(id)
   }
   document.querySelectorAll('#choices button').forEach((b,i)=>b.onclick=()=>action('answer',i))
-  $('#start span').dataset.t='start';$('#start').disabled=false
+  ready.then(()=>{
+    $('#start span').dataset.t='start'
+    $('#start span').textContent=t('start')
+    $('#start').disabled=false
+  })
 }
 export function renderUI(p){
   const now=performance.now(),key=[en,s.mode,s.segment,s.question,s.popup,s.muted,s.fast,s.raised,!!p.chair,s.standing].join('-')

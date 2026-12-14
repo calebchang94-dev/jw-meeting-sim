@@ -1,20 +1,127 @@
 import * as T from 'three'
 import {seats} from './hall.js'
 import {state as s} from '../meeting.js'
+
+function play(a,name){
+  if(a.clip===name)return
+  // The ends of StandUp and SitDown differ slightly from the looping idle.
+  // Keep at most one outgoing action, including when skipping segments.
+  a.previous?.stop()
+  a.previous=a.action
+  a.clip=name
+  a.action=a.mixer.clipAction(a.clips[name]).reset()
+  if(name==='SitDown'||name==='StandUp'){
+    a.action.clampWhenFinished=true
+    a.action.setLoop(T.LoopOnce,1)
+  }else if(name==='Idle')a.action.time=a.phase*a.clips.Idle.duration
+  a.action.play()
+  if(a.previous)a.action.crossFadeFrom(a.previous,.16,false)
+}
+
+// Restore the original rotations before applying gestures. The mixer may
+// skip unchanged tracks, and seated volunteers have a frozen pose.
+function sample(a,dt){
+  a.arm.quaternion.copy(a.restArm)
+  a.forearm.quaternion.copy(a.restForearm)
+  a.head.quaternion.copy(a.restHead)
+  if(a.action.paused)return
+  a.mixer.update(dt)
+  if(a.clip==='StandUp'&&a.action.paused){
+    play(a,'Idle')
+    a.mixer.update(0)
+  }
+  a.restArm.copy(a.arm.quaternion)
+  a.restForearm.copy(a.forearm.quaternion)
+  a.restHead.copy(a.head.quaternion)
+}
+
+function microphone(hand){
+  const mic=new T.Group()
+  const handle=new T.Mesh(new T.CylinderGeometry(.046,.036,.45,10),new T.MeshLambertMaterial({color:0x20232a}))
+  const grille=new T.Mesh(new T.SphereGeometry(.091,12,8),new T.MeshLambertMaterial({color:0x616571}))
+  handle.position.y=.1
+  grille.position.y=.36
+  mic.position.y=.18
+  mic.add(handle,grille)
+  hand.add(mic)
+  return mic
+}
+
+// The shoulder's local X axis is tilted by its 48 degree rest rotation.
+const axis=new T.Vector3(.66,-.75,0).normalize()
+const elbowAxis=new T.Vector3(-.5,-.28,-.82).normalize()
+const forward=new T.Vector3(0,0,1)
+const rotation=new T.Quaternion()
+function liftArm(a,angle){
+  a.arm.quaternion.premultiply(rotation.setFromAxisAngle(axis,-angle))
+}
+
+function guestPose(a,seat,time,dt,waving){
+  if(a.standing!==s.standing){
+    a.standing=s.standing
+    a.start=time+Math.random()*.8
+  }
+  if(time>=a.start){
+    a.start=Infinity
+    play(a,a.standing?'StandUp':'SitDown')
+  }
+  if(a.clip==='SitDown'&&a.action.paused&&!waving&&!a.wave)return
+
+  sample(a,dt)
+
+  // The clip already moves the hips back. Use that travel to blend in the
+  // cushion height correction and keep the feet planted in front of the seat.
+  const seated=T.MathUtils.clamp(a.body.position.z/(a.hips.z+.03),0,1)
+  const lift=seated*(.565-(a.hips.y-.11)*a.scale)
+  a.root.position.set(seat.x,lift,seat.z-T.MathUtils.lerp(.64,.17-a.hips.z*a.scale,seated))
+  for(const shin of a.shins)shin.scale.y=1+lift/(1.15*a.scale)
+  for(const foot of a.feet)foot.position.y=a.ankle-lift/a.scale
+  a.head.rotateX(s.prayer ? .49 : seated*.16)
+  a.head.rotateY(seated*(a.turn+.045*Math.sin(time*.83+a.phase*6)))
+
+  a.wave=T.MathUtils.damp(a.wave,waving&&seated>.95?1:0,9,dt)
+  if(a.wave<.001)a.wave=0
+  liftArm(a,a.wave*(1.86+.06*Math.sin(3*time+a.phase*6)))
+  a.arm.quaternion.premultiply(rotation.setFromAxisAngle(forward,.25*a.wave))
+  a.forearm.rotateX(.28*a.wave)
+}
+
+function staffPose(a,person,role,time,dt){
+  const {root}=a
+  const dx=person.x-root.position.x,dz=person.z-root.position.z
+  root.position.set(person.x,role===1 ? .6 : 0,person.z)
+  const walking=person.walk&&(dx||dz)
+  play(a,walking?'Walk':'Idle')
+  sample(a,walking?Math.hypot(dx,dz)*a.clips.Walk.duration/a.stride:dt)
+
+  if(s.prayer)a.head.rotateX(.49)
+  else if(role===1){
+    a.head.rotateY(.28*Math.sin(.7*time))
+    if(s.segment==='study')a.head.rotateX(.12+.15*Math.sin(time))
+    if(s.segment==='talk'){
+      const gesture=Math.max(0,Math.sin(time*1.4))
+      liftArm(a,gesture*.2)
+      a.forearm.quaternion.premultiply(rotation.setFromAxisAngle(elbowAxis,-2.2*gesture))
+    }
+  }
+  if(!a.mic)return
+  let yaw=0
+  if(walking)yaw=Math.atan2(dx,dz)
+  else if(person.hold)yaw=Math.atan2(person.dest.x-person.x,person.dest.z-person.z)+.33
+  const delta=yaw-root.rotation.y
+  root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-15*dt))
+  a.reach=T.MathUtils.damp(a.reach,person.hold?1:0,10,dt)
+  liftArm(a,.38+.64*a.reach)
+  // Keep the grille upright in the moving fist and tip it toward the listener.
+  a.hand.getWorldQuaternion(a.mic.quaternion).invert().multiply(root.quaternion)
+  a.mic.rotateX(.39+.55*a.reach)
+}
+
 export function people(scene){
   const guests=seats.filter(a=>a.filled)
-  const staff=[{x:-1.72,z:8.5},{x:0,z:-10.32},{x:-7,z:-6.9},{x:7,z:-6.9}]
-  const all=guests.concat(staff),o=new T.Object3D()
-  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),all.length*21)
-  mesh.frustumCulled=false;scene.add(mesh)
-  const suits=[0x334867,0xd48668,0x507d86,0x854753,0x383746,0x907295,0x52604e,0xe4ae68]
-  const skin=[0xf4ba89,0xc4835e,0xffd2a4,0x92573d,0xe6a279],hair=[0x302526,0x512f24,0x211f27,0x727077,0x864c31]
-  const color=new T.Color()
-  let n,session,cycle
-  function part(x,y,z,w,h,d,col,a=0,b=0){
-    o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(b,0,a);o.updateMatrix()
-    mesh.setMatrixAt(n,o.matrix);mesh.setColorAt(n++,color.set(col))
-  }
+  const staff=[{x:-1.72,z:8.5},{x:0,z:-10.45},{x:-7,z:-6.9},{x:7,z:-6.9}]
+  const all=guests.concat(staff)
+  let session,cycle,actors
   function move(m,x,z,dt){
     const d=Math.hypot(x-m.x,z-m.z)
     if(d<.04)return true
@@ -26,7 +133,7 @@ export function people(scene){
   // The player takes priority over a rotating selection of volunteers.
   function handlers(time,dt,p){
     const active=s.mode==='play'&&s.segment==='study'
-    let phase=active?s.question:-1
+    const phase=active?s.question:-1
     if(session!==phase){session=phase;cycle=time}
     const target=guests[(Math.max(0,phase)*7+Math.floor((time-cycle)/10))%guests.length]
     for(let j=0;j<2;j++){
@@ -39,7 +146,7 @@ export function people(scene){
         const z=dest.z-(s.raised&&!p.chair ? .35:.8)
         if(Math.abs(m.z-z)>.05&&Math.abs(m.x-lane)>.05)move(m,lane,m.z,dt)
         else if(move(m,m.x,z,dt)&&move(m,dest.x-side*.42,z,dt)){
-          m.hold=true
+          m.hold=true;m.dest=dest
           if(s.raised)s.popup=true
         }
       }else if(Math.abs(m.z+6.9)>.05){
@@ -48,50 +155,40 @@ export function people(scene){
     }
     return active&&!s.raised&&(time-cycle)%10<6?target:null
   }
-  return (time,dt,p)=>{
-    n=0
+  function animate(time,dt,p){
     const target=handlers(time,dt,p)
-    all.forEach((person,i)=>{
-      const {x}=person,role=i-guests.length,guest=role<0,handler=role>=2
-      const up=!guest||s.standing,dir=guest||role===0? -1:1
-      const z=person.z-(guest&&up ? .56 : 0)
-      const waving=guest && (target===person || target && i%11===s.question)
-      const floor=role===1 ? 0.6 : 0
-      const bob=.014*Math.sin(time*2+i)+.042*Math.max(0,Math.sin(time*.8+i)-.91)*10
-      const y=floor+(up?1.17:.89)+bob+(person.walk?.033*Math.sin(time*15):0)
-      const coat=guest?suits[i%8]:0x25374e,face=skin[(i*7)%5],top=hair[(i*3+Math.floor(i/5))%5]
-      const dress=guest&&i%2,lean=s.prayer ? 0.12 : 0
-      part(x,y,z,.48,.63,.31,coat)
-      part(x,y+.14,z+dir*.16,.18,.31,.024,0xfff1de)
-      if(!dress)part(x,y+.055,z+dir*.18,.065,.41,.03,suits[(i+3)%8])
-      part(x,y+.51-lean,z+dir*lean,.365,.4,.355,face,0,dir*lean*5)
-      part(x,y+.69-lean,z+dir*lean,.4,.154,.385,top,0,dir*lean*5)
-      part(x,y+.54-lean,z-dir*(.149-lean),.401,dress ? 0.49 : .24,.123,top)
-      part(x-.13,y+.6-lean,z+dir*(.149+lean),.15,.12,.09,top)
-      for(let a of [-1,1]){
-        if(!s.prayer)part(x+a*.084,y+.525,z+dir*.181,.033,.044,.016,0x352829)
-        if(person.hold && a===(role===2 ? -1 : 1)){
-          const arm=x+(role===2 ? -.24 : .24)
-          part(arm,y+.17,z+.29,.14,.15,.51,coat)
-          part(arm,y+.17,z+.56,.14,.14,.14,face)
-        }else{
-          const high=a===1&&waving
-          part(x+a*.31,y+(high ? 0.46 : -.043),z,.14,.57,.19,coat,high?-.13:0)
-          part(x+a*.34,y+(high ? 0.76 : -.32),z+dir*.06,.13,.145,.15,face)
-        }
-        const stride=person.walk?a*.16*Math.sin(time*12):0
-        if(!up)part(x+a*.12,y-.24,z-.2,.21,.195,.61,coat)
-        part(x+a*.12,floor+(up ? 0.48 : .31),z+(up?stride:-.43),.19,up ? 0.81 : .47,.2,0x303242)
-        part(x+a*.12,floor+.082,z+(up?stride:-.43)+dir*.05,.2,.155,.31,0x24212b)
-      }
-      if(handler){
-        const h=y+(person.hold ? .24 : -.21)
-        const mx=x+(person.hold ? (role===2 ? -.24 : .24) : .34)
-        const mz=z+(person.hold ? .56 : .06)
-        part(mx,h,mz,.046,.32,.05,0x20232a)
-        part(mx,h+.18,mz,.108,.12,.115,0x515560)
-      }
+    if(!actors)return
+    actors.forEach((a,i)=>{
+      const role=i-guests.length
+      if(role<0)guestPose(a,all[i],time,dt,target===all[i]||target&&i%11===s.question)
+      else staffPose(a,all[i],role,time,dt)
     })
-    mesh.count=n;mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
   }
+  animate.ready=import('./characters.js').then(module=>module.loadCharacters()).then(create=>{
+    actors=all.map((person,i)=>{
+      const role=i-guests.length
+      const a=create(role<0?i:[10,0,4,6][role],((i*7)%5-2)*.01)
+      a.phase=Math.random()
+      a.wave=a.reach=0
+      a.restHead=a.head.quaternion.clone()
+      a.restArm=a.arm.quaternion.clone()
+      a.restForearm=a.forearm.quaternion.clone()
+      a.root.position.set(person.x,0,person.z)
+      if(role<=0)a.root.rotation.y=Math.PI
+      if(role<0){
+        a.turn=Math.atan2(-person.x,person.z+10.32)*.38
+        a.standing=false
+        a.start=Infinity
+        a.ankle=a.feet[0].position.y
+        play(a,'SitDown')
+        guestPose(a,person,0,a.clips.SitDown.duration,false)
+      }else{
+        if(role>=2)a.mic=microphone(a.hand)
+        staffPose(a,person,role,0,0)
+      }
+      return a
+    })
+    scene.add(...actors.map(a=>a.root))
+  }).catch(error=>console.error('Could not load meeting characters',error))
+  return animate
 }

@@ -41,7 +41,7 @@ function boot(){
     }
     renderUI(p)
   }
-  initUI(action);size()
+  initUI(action,animate.ready);size()
   window.__jw={state:s,player:p,seats,skip:()=>action('skip'),teleport:p.teleport,action,renderer}
   let then=performance.now(),time=0
   function frame(now){

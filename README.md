@@ -53,4 +53,6 @@ Inspect `sim.state` for meeting progress and `sim.player` for position and seat.
 
 ## Credits
 
-Three.js r187, © Three.js authors, MIT license, is vendored in `site/vendor/`. Geometry and screen graphics are generated locally. Web Audio synthesizes the placeholder tune and ambient sound. The PNG icons are included. To regenerate them, run `python3 tools/make_icons.py` with Pillow installed.
+Characters and animations come from the [Ultimate Animated Character Pack](https://quaternius.com) by Quaternius (CC0 1.0 Universal). See [CREDITS.md](CREDITS.md) for the GLB source, processing and licenses.
+
+Three.js r187 and its examples addons, © Three.js authors, MIT license, are vendored in `site/vendor/`. Hall geometry and screen graphics are generated locally. Web Audio synthesizes the placeholder tune and ambient sound. The PNG icons are included. To regenerate them, run `python3 tools/make_icons.py` with Pillow installed.
